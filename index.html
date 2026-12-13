@@ -97,7 +97,8 @@ async function route(author,text){
   const top=[...list].sort((x,y)=>y.s-x.s).slice(0,20);
   const out=await llm('Score 0 to 1 how much each agent can act on this post as a business partner. A shared festival alone is not relevant. Return {"scores":{"<name>":number}}.',
    {post:text,agents:top.map(x=>({name:x.a.name,interest:x.a.interest}))});
-  list=list.map(x=>({a:x.a,s:Number(out.scores[x.a.name])||0}));
+  list=list.map(x=>{const w=tags.length?tags.reduce((s,c)=>s+(x.a.weights[c]??1),0)/tags.length:1;
+   return {a:x.a,s:Math.min(1,(Number(out.scores[x.a.name])||0)*w)}});
  }catch(e){note=e.message+". Used concept matching instead."}
  list.sort((x,y)=>y.s-x.s);
  let n=0; list.forEach(x=>x.sent=x.s>=THRESHOLD&&n++<TOP_N);
